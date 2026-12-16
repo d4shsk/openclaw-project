@@ -1,0 +1,34 @@
+[Unit]
+Description=Ops Agent (OpenClaw Gateway)
+After=network-online.target uptime-watch.service
+Wants=network-online.target uptime-watch.service
+
+[Service]
+Type=simple
+User=ops-agent
+Group=ops-agent
+WorkingDirectory=/var/lib/ops-agent
+Environment=HOME=/var/lib/ops-agent
+Environment=OPENCLAW_HOME=/var/lib/ops-agent
+Environment=OPENCLAW_STATE_DIR=/var/lib/ops-agent/.openclaw
+Environment=OPENCLAW_CONFIG_PATH=/etc/ops-agent/openclaw.json5
+EnvironmentFile=/etc/ops-agent/openclaw.env
+ExecStart=/opt/openclaw-runtime/bin/node /opt/ops-agent/openclaw/node_modules/openclaw/openclaw.mjs gateway run --bind loopback --port 18789
+Restart=on-failure
+RestartSec=10
+
+# Жёсткая изоляция: OpenClaw физически не видит БД и секреты Python-сервиса
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/etc/ops-agent /opt/ops-agent/openclaw
+ReadWritePaths=/var/lib/ops-agent
+InaccessiblePaths=/etc/uptime-watch /var/lib/uptime-watch
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryMax=1200M
+
+[Install]
+WantedBy=multi-user.target

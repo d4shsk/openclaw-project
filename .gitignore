@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Локальные данные и секреты (никогда не коммитить!)
+.env
+*.env
+!*.env.example
+!*.env.template
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+python-service/data/*.sqlite*
+python-service/data/backups/
+openclaw/openclaw.json5

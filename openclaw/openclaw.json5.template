@@ -1,0 +1,126 @@
+// Шаблон конфигурации OpenClaw для мастер-класса и лабораторной работы (монитор сервисов `uptime_watch`).
+// Скопируйте в openclaw/openclaw.json5 (локально) или /etc/ops-agent/openclaw.json5 (на VPS, chmod 0640).
+// Никогда не храните реальные токены в этом файле — подставляйте их через ${ENV_VAR}.
+{
+  // 1. Локальный Gateway: слушает ТОЛЬКО loopback (127.0.0.1:18789), в интернет не торчит.
+  gateway: {
+    mode: "local",
+    bind: "loopback",
+    port: 18789,
+    auth: {
+      mode: "token",
+      token: "${OPENCLAW_GATEWAY_TOKEN}"
+    }
+  },
+
+  // 2. Глобальная блокировка опасных инструментов:
+  //    запрещаем модели shell/runtime, файловую систему, произвольный web, UI и автоматизации.
+  tools: {
+    profile: "minimal",
+    deny: [
+      "group:runtime",
+      "group:fs",
+      "group:web",
+      "group:ui",
+      "group:automation"
+    ]
+  },
+
+  // 3. Приватный Telegram DM: только числовой ID владельца, группы полностью отключены.
+  //    Дополнительно в @BotFather выполните /setjoingroups -> Disable.
+  channels: {
+    telegram: {
+      enabled: true,
+      botToken: "${TELEGRAM_BOT_TOKEN}",
+      dmPolicy: "allowlist",
+      allowFrom: ["${TELEGRAM_OWNER_ID}"],
+      groupPolicy: "disabled",
+      groups: {}
+    }
+  },
+
+  // 4. Подключение нашего Python Streamable HTTP MCP-сервера (127.0.0.1:3190).
+  mcp: {
+    servers: {
+      uptime_watch: {
+        transport: "streamable-http",
+        url: "http://127.0.0.1:3190/mcp/interactive",
+        requestTimeoutMs: 30000,
+        headers: {
+          Authorization: "Bearer ${MCP_INTERACTIVE_TOKEN}"
+        }
+      }
+    }
+  },
+
+  // 5. Локальный webhook (/hooks/agent) для фоновой доставки инцидентов от Python-сервиса.
+  hooks: {
+    enabled: true,
+    token: "${OPENCLAW_HOOK_TOKEN}",
+    path: "/hooks",
+    allowedAgentIds: ["ops-reporter"],
+    allowRequestSessionKey: true,
+    allowedSessionKeyPrefixes: ["hook:ops:"]
+  },
+
+  // 6. Маршрутизация: все сообщения из Telegram DM идут интерактивному агенту `ops-analyst`.
+  bindings: [
+    {
+      type: "route",
+      agentId: "ops-analyst",
+      match: {
+        channel: "telegram"
+      }
+    }
+  ],
+
+  // 7. Два агента с жёстким разделением прав:
+  //    - `ops-analyst`: отвечает дежурному в Telegram и видит только MCP-инструменты `uptime_watch__*`.
+  //    - `ops-reporter`: получает готовые факты через /hooks/agent и имеет НОЛЬ инструментов.
+  agents: {
+    ownership: "explicit",
+    defaults: {
+      model: {
+        // Укажите модель вашего подключённого провайдера (OAuth или API-ключ):
+        primary: "openai/gpt-5-mini"
+      },
+      thinkingDefault: "medium"
+    },
+    entries: {
+      "ops-analyst": {
+        name: "On-Call Ops Analyst",
+        workspace: "./workspaces/ops-analyst",
+        thinkingDefault: "medium",
+        tools: {
+          profile: "minimal",
+          alsoAllow: ["uptime_watch__*"],
+          deny: [
+            "group:runtime",
+            "group:fs",
+            "group:web",
+            "group:ui",
+            "group:automation"
+          ]
+        }
+      },
+      "ops-reporter": {
+        name: "Incident Background Reporter",
+        workspace: "./workspaces/ops-reporter",
+        thinkingDefault: "low",
+        tools: {
+          profile: "minimal",
+          deny: [
+            "*",
+            "group:runtime",
+            "group:fs",
+            "group:web",
+            "group:ui",
+            "group:automation",
+            "bundle-mcp",
+            "uptime_watch__*"
+          ]
+        }
+      }
+    }
+  }
+}
