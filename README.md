@@ -8,7 +8,7 @@
 
 | Материал | Назначение |
 |---|---|
-| [docs/MASTERCLASS.md](docs/MASTERCLASS.md) | Материалы мастер-класса: что такое OpenClaw, чем он отличается от Claude Code и Codex, зачем нужен поверх Python и разбор кода |
+| [docs/MASTERCLASS.md](docs/MASTERCLASS.md) | Материалы мастер-класса: что такое OpenClaw, чем он отличается от Claude Code и Codex, что такое MCP, зачем нужен поверх Python и разбор кода |
 | [docs/LAB_INSTRUCTION.md](docs/LAB_INSTRUCTION.md) | Пошаговая методическая инструкция для **лабораторной работы**: развёртывание OpenClaw, запуск Python-монитора (офлайн или с реальными HTTP-проверками), Telegram allowlist, `/hooks/agent`, чек-лист безопасности и варианты заданий |
 | [python-service/](python-service/) | Универсальный Python-сервис `uptime_watch` на стандартной библиотеке (Python 3.10+, без `pip`-зависимостей): SQLite WAL, HTTP-пробер (офлайн-фикстура + `--live`), loopback Streamable HTTP MCP (`/mcp/readonly` и `/mcp/interactive`), клиент `/hooks/agent` и автотесты |
 | [openclaw/](openclaw/) | Шаблон конфига [openclaw.json5.template](openclaw/openclaw.json5.template), системные промпты (`ops-analyst`, `ops-reporter`) и [.env.example](openclaw/.env.example) |
