@@ -176,12 +176,15 @@ python -m unittest discover -s tests -v
    - **`ops-analyst`** — общается с владельцем и видит только `uptime_watch__*`;
    - **`ops-reporter`** — форматирует входящие алерты из `/hooks/agent` и имеет **0 инструментов** (`deny: ["*"]`).
 
-### Проверка конфигурации и сценарии в Telegram
+### Проверка конфигурации, веб-панель и сценарии в Telegram
 
 ```bash
 openclaw config validate
 openclaw mcp doctor
+openclaw dashboard      # открывает локальную веб-панель Control UI (127.0.0.1:18789)
 ```
+
+Встроенная веб-панель **Control UI** работает на том же `127.0.0.1:18789` с авторизацией по `OPENCLAW_GATEWAY_TOKEN`: в ней удобно смотреть статусы агентов (`ops-analyst`, `ops-reporter`), историю сессий и фоновых хуков, состояние канала Telegram, а также тестировать диалог через WebChat. На Linux VPS её открывают через SSH-туннель (`ssh -L 18789:127.0.0.1:18789 user@server`), не публикуя порт в интернет.
 
 Примеры запросов в Telegram DM:
 - *«Что сейчас с сервисами?»* → сводка по всем 3 сервисам из SQLite.

@@ -3,7 +3,8 @@ __pycache__/
 *.py[cod]
 .venv/
 
-# Локальные данные и секреты (никогда не коммитить!)
+# Локальные данные, артефакты OpenClaw и секреты (никогда не коммитить!)
+.DS_Store
 .env
 *.env
 !*.env.example
@@ -14,3 +15,7 @@ __pycache__/
 python-service/data/*.sqlite*
 python-service/data/backups/
 openclaw/openclaw.json5
+openclaw/openclaw.json5.*
+!openclaw/openclaw.json5.template
+openclaw/workspaces/
+openclaw/plugin-skills/

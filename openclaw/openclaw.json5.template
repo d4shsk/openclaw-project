@@ -59,6 +59,7 @@
     token: "${OPENCLAW_HOOK_TOKEN}",
     path: "/hooks",
     allowedAgentIds: ["ops-reporter"],
+    defaultSessionKey: "hook:ops:default",
     allowRequestSessionKey: true,
     allowedSessionKeyPrefixes: ["hook:ops:"]
   },
@@ -74,14 +75,31 @@
     }
   ],
 
-  // 7. Два агента с жёстким разделением прав:
+  // 7. (Опционально) Свой OpenAI-совместимый релей / прокси или локальная LLM:
+  // models: {
+  //   mode: "merge",
+  //   providers: {
+  //     custom_api: {
+  //       baseUrl: "https://api.example.com/v1",
+  //       apiKey: "${CUSTOM_API_KEY}", // или auth: "none", если ключ не требуется
+  //       api: "openai-completions",
+  //       models: [{ id: "model-name", name: "My Model" }]
+  //     }
+  //   }
+  // },
+
+  // 8. Два агента с жёстким разделением прав:
   //    - `ops-analyst`: отвечает дежурному в Telegram и видит только MCP-инструменты `uptime_watch__*`.
   //    - `ops-reporter`: получает готовые факты через /hooks/agent и имеет НОЛЬ инструментов.
   agents: {
     ownership: "explicit",
     defaults: {
       model: {
-        // Укажите модель вашего подключённого провайдера (OAuth или API-ключ):
+        // Укажите модель вашего провайдера:
+        // OpenAI OAuth / API: "openai/gpt-5-mini"
+        // OpenRouter:         "openrouter/auto"
+        // Claude CLI (сабка): "claude-cli/claude-haiku-5-5"
+        // Свой релей:         "custom_api/model-name"
         primary: "openai/gpt-5-mini"
       },
       thinkingDefault: "medium"

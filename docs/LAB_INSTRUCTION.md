@@ -90,12 +90,42 @@ cp openclaw/prompts/ops-reporter.md openclaw/workspaces/ops-reporter/AGENTS.md
 | `channels.telegram` | `dmPolicy: "allowlist"`, `allowFrom: ["${TELEGRAM_OWNER_ID}"]`, `groupPolicy: "disabled"` |
 | `agents` | `defaults.model.primary` соответствует вашему провайдеру; у `ops-analyst` и `ops-reporter` указаны абсолютные пути `workspace` |
 
-### 2.3. Авторизуйте провайдера и провалидируйте конфиг
+### 2.3. Подключите LLM-провайдера и провалидируйте конфиг
+
+OpenClaw поддерживает разные способы подключения модели — выберите любой удобный и укажите `agents.defaults.model.primary` в `openclaw/openclaw.json5`:
+
+| Вариант | Как подключить | Пример `defaults.model.primary` |
+|---|---|---|
+| **OpenRouter** (один ключ для множества моделей) | Задайте `OPENROUTER_API_KEY` в `.env` (или `openclaw onboard --auth-choice openrouter-oauth`) | `openrouter/auto` или `openrouter/openai/gpt-4o-mini` |
+| **Подписка OpenAI (ChatGPT / Codex OAuth)** | Выполните `openclaw models auth login --provider openai` | `openai/gpt-5-mini` |
+| **Подписка Claude (через Claude Code CLI)** | Авторизуйтесь в локальном `claude auth login` и выберите Claude CLI в `openclaw onboard` | `claude-cli/claude-haiku-5-5` |
+| **Прямой API-ключ** (OpenAI, Anthropic, Gemini и др.) | Добавьте `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` в `.env` | `openai/gpt-5-mini`, `anthropic/claude-haiku-5-5` |
+| **Свой OpenAI-совместимый релей или локальная LLM** (Ollama, vLLM, прокси) | Опишите провайдера в `models.providers.<name>` (`baseUrl`, `api: "openai-completions"`, `apiKey: "${...}"` или `auth: "none"`) | `<name>/<model-id>` |
+
+Пример подключения своего OpenAI-совместимого релея в `openclaw/openclaw.json5`:
+
+```json5
+models: {
+  mode: "merge",
+  providers: {
+    custom_api: {
+      baseUrl: "https://api.example.com/v1",
+      apiKey: "${CUSTOM_API_KEY}",
+      api: "openai-completions",
+      models: [{ id: "model-name", name: "My Model" }]
+    }
+  }
+},
+// и в agents.defaults.model: primary: "custom_api/model-name"
+```
+
+После выбора провайдера проверьте конфиг:
+
 ```bash
 set -a; source .env; set +a
 export OPENCLAW_CONFIG_PATH="$(pwd)/openclaw/openclaw.json5"
 
-# Пример входа по OAuth (если используете API-ключ, задайте его в .env):
+# Если выбрали подписку OpenAI (OAuth):
 ~/openclaw-runtime/node_modules/.bin/openclaw models auth login --provider openai
 
 # Проверка схемы конфига:
@@ -144,7 +174,22 @@ curl -s http://127.0.0.1:3190/healthz
 ~/openclaw-runtime/node_modules/.bin/openclaw gateway run --bind loopback --port 18789
 ```
 
-**Результат этапа:** `healthz` возвращает `"ok": true`, `openclaw mcp doctor` видит `uptime_watch`, порты `3190` и `18789` слушают только `127.0.0.1` (можно проверить через `ss -tln`), бот отвечает вам в Telegram DM.
+**Результат этапа:** `healthz` возвращает `"ok": true`, `openclaw mcp doctor` видит `uptime_watch`, порты `3190` и `18789` слушают только `127.0.0.1` (можно проверить через `ss -tln` или `lsof -iTCP -sTCP:LISTEN`), бот отвечает вам в Telegram DM.
+
+### 3.4. Веб-панель OpenClaw (Control UI)
+
+У запущенного Gateway есть встроенная веб-панель (`http://127.0.0.1:18789/`), защищённая `OPENCLAW_GATEWAY_TOKEN`. Открыть её с готовой авторизацией можно командой:
+
+```bash
+cd <repo>
+set -a; source .env; set +a
+export OPENCLAW_CONFIG_PATH="$(pwd)/openclaw/openclaw.json5"
+
+# Откроет панель в браузере (или добавьте --no-open, чтобы просто вывести URL):
+~/openclaw-runtime/node_modules/.bin/openclaw dashboard
+```
+
+В панели видны оба агента (`ops-analyst` и `ops-reporter`), активные сессии, логи фоновых запусков, статус Telegram-канала и встроенный WebChat. При развёртывании на Linux VPS порт `18789` остаётся на `127.0.0.1`, а доступ к панели делается через SSH-туннель: `ssh -L 18789:127.0.0.1:18789 user@server`.
 
 ---
 
