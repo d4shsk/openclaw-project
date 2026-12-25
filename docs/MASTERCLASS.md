@@ -70,7 +70,7 @@
    │                                                               (127.0.0.1:3190)
    └─ Алерты: `ops-reporter` (0 tools) ◄──POST /hooks/agent──────┘        │
                                                                           ▼
-                                                                [SQLite WAL + Outbox]
+                                                                [SQLite]
 ```
 
 - **Python (`uptime_watch`)** отвечает за факты, проверки, SQLite и очередь уведомлений — работает **даже если OpenClaw выключен**.
